@@ -1,0 +1,10 @@
+.env
+llm_api.json
+__pycache__/
+*.pyc
+.venv/
+venv/
+.validate_logs/
+.pytest_cache/
+.ruff_cache/
+evaluation/live*.json

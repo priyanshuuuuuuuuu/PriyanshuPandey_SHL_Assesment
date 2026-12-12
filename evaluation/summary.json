@@ -1,0 +1,15 @@
+{
+  "evaluation": "Fixed public user turns; not the adaptive SHL evaluator",
+  "public_cases": 10,
+  "chat_calls": 38,
+  "fallback_turns": 0,
+  "all_urls_valid": true,
+  "all_calls_under_30_seconds": true,
+  "max_call_seconds": 6.546,
+  "mean_recall_at_5": 0.44547619047619047,
+  "initial_mean_recall_at_5": 0.21333333333333332,
+  "live_probes_passed": 5,
+  "live_probes_total": 5,
+  "offline_tests_passed": 22,
+  "docker_verified": false
+}

@@ -1,0 +1,15 @@
+.env
+llm_api.json
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.validate_logs
+.pytest_cache
+tests
+evaluation
+*.pdf
+frontend
+requirements-ui.txt
+run_chat.ps1
