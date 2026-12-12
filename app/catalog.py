@@ -18,6 +18,7 @@ TYPE_CODES = {
     "Personality & Behavior": "P",
     "Simulations": "S",
 }
+SHORTLIST_MARKER = "\n\nCurrent shortlist:\n"
 
 
 def tokens(text: str) -> list[str]:
@@ -44,6 +45,18 @@ class Catalog:
         if len(self.by_id) != len(self.items) or len(self.by_url) != len(self.items):
             raise ValueError("Catalog IDs and URLs must be unique")
         self.documents = {item["entity_id"]: document(item) for item in self.items}
+
+    def product_kind(self, product_id: str) -> str:
+        item = self.by_id[product_id]
+        if (re.search(r"\b(report|profile)\b", item["name"], flags=re.I)
+                or item["description"].lower().startswith(("this report", "report for", "this opq ("))):
+            return "report"
+        return "assessment"
+
+    def inventory(self) -> list[list[str]]:
+        """Compact complete directory; descriptions are retrieved only when needed."""
+        return [[pid, item["name"], self.product_kind(pid)] for pid, item in self.by_id.items()]
+
     def recommendation(self, product_id: str) -> Recommendation:
         item = self.by_id[product_id]
         codes = sorted({TYPE_CODES[key] for key in item["keys"]})
@@ -51,12 +64,19 @@ class Catalog:
 
     def evidence(self, product_id: str) -> dict:
         item = self.by_id[product_id]
-        return {key: item[key] for key in (
+        evidence = {key: item[key] for key in (
             "entity_id", "name", "description", "keys", "job_levels", "languages", "duration"
         )}
+        evidence["product_kind"] = self.product_kind(product_id)
+        return evidence
 
     def mentioned(self, text: str) -> list[str]:
         """Resolve canonical names/URLs in earlier replies without fuzzy guessing."""
+        if SHORTLIST_MARKER in text:
+            block = text.rsplit(SHORTLIST_MARKER, 1)[1]
+            names = [line.removeprefix("- ").strip() for line in block.splitlines()]
+            by_name = {item["name"]: item["entity_id"] for item in self.items}
+            return list(dict.fromkeys(by_name[name] for name in names if name in by_name))
         lowered = text.lower()
         return [item["entity_id"] for item in self.items
                 if item["link"].lower() in lowered or item["name"].lower() in lowered]
