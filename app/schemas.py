@@ -45,9 +45,6 @@ class Plan(BaseModel):
     previous_ids: list[str] = Field(default_factory=list)
     named_products: list[str] = Field(default_factory=list)
     clarification: str = ""
-    primary_needs: list[str] = Field(default_factory=list)
-    replace_previous: bool = False
-    requested_count: int | None = Field(default=None, ge=1, le=10)
 
     @field_validator("queries", mode="before")
     @classmethod

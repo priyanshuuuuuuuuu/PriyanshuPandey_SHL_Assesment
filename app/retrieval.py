@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rank_bm25 import BM25Okapi
 
-from app.catalog import Catalog, ROOT, tokens, title_words
+from app.catalog import Catalog, ROOT, tokens
 
 logger = logging.getLogger(__name__)
 EMBEDDING_MODEL = "text-embedding-3-small"
@@ -65,16 +65,6 @@ class Retriever:
 
     def lexical(self, query: str, limit: int = 24) -> list[str]:
         scores = self.bm25.get_scores(tokens(expand(query)))
-        query_words = title_words(expand(query))
-        scale = max(float(max(scores)), 1)
-        asks_report = bool(query_words & {"report", "profile", "reporting"})
-        for i, pid in enumerate(self.ids):
-            name_words = title_words(self.catalog.by_id[pid]["name"])
-            # Prefer a direct generic skill match over an unrequested vendor/version.
-            if name_words and name_words <= query_words:
-                scores[i] += scale * 2
-            if self.catalog.kind(pid) == "report" and not asks_report:
-                scores[i] *= 0.65
         ranked = sorted(range(len(scores)), key=lambda i: float(scores[i]), reverse=True)
         return [self.ids[i] for i in ranked[:limit] if scores[i] > 0]
 
@@ -82,10 +72,6 @@ class Retriever:
                      limit: int = 36) -> list[str]:
         queries = [query for query in queries[:8] if query.strip()]
         rankings = [self.lexical(query) for query in queries]
-        protected: list[str] = []
-        for query, ranking in zip(queries, rankings):
-            protected.extend(self.catalog.resolve(query)[:1])
-            protected.extend(ranking[:2])
         if self.collection is not None and client is not None and queries:
             try:
                 embedded = await client.embeddings.create(
@@ -107,7 +93,4 @@ class Retriever:
                 scores[pid] += 1 / (60 + rank)
         valid_pins = [pid for pid in (pinned or []) if pid in self.catalog.by_id]
         ranked = sorted(scores, key=scores.get, reverse=True)
-        # Reserve coverage for each distinct need before global fusion fills the pool.
-        pool = list(dict.fromkeys(valid_pins + protected + ranked))[:limit]
-        dependencies = [parent for pid in pool for parent in self.catalog.dependencies(pid)]
-        return list(dict.fromkeys(valid_pins + dependencies + pool))[:limit]
+        return list(dict.fromkeys(valid_pins + ranked))[:limit]
